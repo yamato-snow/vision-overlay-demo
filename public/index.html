@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>映像認識の評価ツール（サンプル）</title>
+<meta name="description" content="物体検出の枠を映像に重ね、計測値との誤差を調べるツールの見本です。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <h1>映像認識の評価ツール</h1><span class="sample">サンプル</span>
+  <a href="about.html">技術の見どころ</a>
+</div></header>
+<main class="wrap">
+  <p class="promise"><b>映像はこの端末の中だけで処理し、サーバーへ送りません。</b>サンプルの映像はCGで、計測値は架空です。物体検出は本物のモデルが動きます。</p>
+  <div class="tabs" role="tablist" aria-label="使い方">
+    <button role="tab" id="tab-sample" aria-controls="p-sample" aria-selected="true">サンプルを評価</button>
+    <button role="tab" id="tab-camera" aria-controls="p-camera" aria-selected="false" tabindex="-1">カメラで試す</button>
+  </div>
+
+  <section class="panel" id="p-sample" role="tabpanel" aria-labelledby="tab-sample">
+    <div class="work">
+      <div>
+        <div class="stage"><canvas id="view" width="1280" height="720" role="img" aria-label="サンプルの映像と検出の枠"></canvas>
+          <video id="video" class="off" src="sample/drive.mp4" muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
+          <video id="scan" class="off" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video></div>
+        <input type="range" id="seek" min="0" max="599" value="0" aria-label="コマの位置">
+        <div class="controls">
+          <button class="b" id="prev" aria-label="1コマ戻す">◀ 1コマ</button>
+          <button class="b main" id="play" style="min-width:104px">再生</button>
+          <button class="b" id="next" aria-label="1コマ進める">1コマ ▶</button>
+          <select id="rate" aria-label="再生の速さ"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
+          <label class="check"><input type="checkbox" id="show-rec" checked><span><span class="key rec"></span>認識の枠</span></label>
+          <label class="check"><input type="checkbox" id="show-truth"><span><span class="key truth"></span>正解の枠</span></label>
+        </div>
+        <div class="controls" style="margin-top:6px"><p class="num" id="now" style="font-size:14px"></p><p class="readout num" id="sync"></p></div>
+      </div>
+      <div class="side">
+        <div><h2>モデルを選ぶ</h2>
+          <table class="models"><thead><tr><th>モデル</th><th>誤差</th><th>見逃し</th><th>1コマ</th></tr></thead><tbody id="models"></tbody></table>
+          <p class="sub" style="margin-top:6px">誤差は計測値との差の平均です。見逃しは、前の車を見つけられなかったコマの割合です。</p></div>
+        <div><h2>解析</h2>
+          <p class="sub" id="origin"></p>
+          <progress id="bar" max="600" value="0" hidden></progress>
+          <div class="controls" style="margin-top:8px"><button class="b main" id="run">この端末で解析する</button><button class="b" id="stop" hidden>中止</button></div>
+          <p class="err" id="run-err" role="alert"></p></div>
+        <div class="set"><h2>比べ方</h2>
+          <label for="score"><span>確信度の下限</span><span class="num" id="score-v"></span></label>
+          <input type="range" id="score" min="0.2" max="0.9" step="0.05" value="0.3">
+          <label for="offset"><span>計測器の時計のずれ</span><span class="num" id="offset-v"></span></label>
+          <input type="range" id="offset" min="-1" max="1" step="0.01" value="0">
+          <div class="controls"><button class="b" id="auto">自動で合わせる</button><span class="sub" id="auto-v" role="status"></span></div></div>
+      </div>
+    </div>
+
+    <section class="block" aria-labelledby="h-chart">
+      <div class="head"><h2 id="h-chart">前の車までの距離と誤差</h2>
+        <div class="legend"><span><span class="key mea"></span>計測値（架空）</span><span><span class="key rec"></span>認識</span><span><span class="key miss"></span>見逃し</span></div></div>
+      <div class="chart" id="chart"></div>
+      <p class="sub">グラフを押すと、その時刻のコマへ移ります。</p>
+    </section>
+
+    <div class="block two">
+      <section aria-labelledby="h-cond"><div class="head"><h2 id="h-cond">条件ごとの集計</h2></div>
+        <div class="scroll" tabindex="0" role="group" aria-label="条件ごとの集計の表"><table id="cond"></table></div>
+        <p class="sub" style="margin-top:6px">95%は、比べたコマの95%がこの値までに収まる誤差です。検出率と誤検出は隣の車線の車も数えます。重なりは、前の車の認識の枠と正解の枠が重なる割合です。</p>
+        <div class="controls" style="margin-top:12px"><button class="b" id="csv">CSV を書き出す</button><span class="sub" id="csv-v" role="status">コマごとの値を600行で保存します。</span></div></section>
+      <section aria-labelledby="h-worst"><div class="head"><h2 id="h-worst">誤差の大きいコマと見逃し</h2>
+        <select id="limit" aria-label="一覧に出す誤差"><option value="0.5">0.5m 以上</option><option value="1" selected>1m 以上</option><option value="2">2m 以上</option></select><span class="sub num" id="spans-n"></span></div>
+        <ol class="spans" id="spans"></ol></section>
+    </div>
+  </section>
+
+  <section class="panel" id="p-camera" role="tabpanel" aria-labelledby="tab-camera" hidden>
+    <div class="cam">
+      <div><div class="stage"><canvas id="cam-view" width="1280" height="720" role="img" aria-label="カメラの映像と検出の枠"></canvas>
+          <video id="cam-video" class="off" muted playsinline tabindex="-1" aria-hidden="true"></video>
+          <div class="cover" id="cam-cover"><p id="cam-msg">カメラの映像から、人、カップ、スマートフォンなど80種類を見つけます。</p><button class="b main" id="cam-start">カメラを始める</button></div></div>
+        <div class="controls">
+          <button class="b" id="cam-stop" disabled>止める</button>
+          <select id="cam-model" aria-label="モデル"><option value="nano">YOLOX-Nano（3.7MB）</option><option value="tiny">YOLOX-Tiny（20MB）</option></select>
+          <select id="cam-face" aria-label="カメラの向き"><option value="user">内側のカメラ</option><option value="environment">外側のカメラ</option></select>
+        </div></div>
+      <div class="side">
+        <div><h2>いまの処理</h2><dl><dt>見つけた物</dt><dd id="cam-found">まだありません</dd><dt>検出の回数</dt><dd class="num" id="cam-fps">－</dd><dt>1回の処理</dt><dd class="num" id="cam-ms">－</dd></dl></div>
+        <div class="point"><h2>カメラの映像の扱い</h2><ul><li>映像は保存せず、送りもしません。</li><li>「止める」を押すか、この画面を隠すと、カメラも止まります。</li><li>初めて使うときだけ、モデルと実行の部品（合わせて約18MB から）を読み込みます。</li></ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

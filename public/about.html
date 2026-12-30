@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>技術の見どころ｜映像認識の評価ツール（サンプル）</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="top-in"><h1>技術の見どころ</h1><span class="sample">サンプル</span><a href="./">評価ツールへ戻る</a></div></header>
+<main class="wrap doc">
+<section><h2>このツールで分かること</h2>
+  <p>物体検出のモデルを選ぶとき、平均の点数だけでは、どの場面で外れるかが分かりません。このツールは、認識の枠を映像に重ね、別の計測器の値と時刻を合わせて比べ、外れたコマへすぐに移れるようにしたものです。</p>
+  <p>サンプルでは、大きいモデルに替えると見逃しが48%から23%に減ります。一方で、晴れの場面の誤差は1.29mと1.15mでほとんど変わりません。見逃しと距離の誤差には、別の対策が要ると判断できます。</p>
+</section>
+
+<section><h2>構成図</h2>
+  <figure><svg viewBox="0 0 1020 400" role="img" aria-label="処理の構成図。映像とカメラと計測値がブラウザの中で処理され、サーバーは部品を配るだけです。" font-family="Hiragino Sans, Noto Sans JP, sans-serif" font-size="15" fill="#15232c">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4d5f6a"/></marker></defs>
+    <rect x="200" y="12" width="808" height="376" rx="10" fill="#f3f6f7" stroke="#0e5a62" stroke-width="2"/><text x="218" y="40" font-weight="700" fill="#0e5a62">訪問者のブラウザ（映像はこの枠の外に出ません）</text>
+    <rect x="10" y="120" width="140" height="120" rx="8" fill="#fff" stroke="#9fb0b8"/><text x="80" y="162" text-anchor="middle" font-weight="700">配信サーバー</text><text x="80" y="190" text-anchor="middle" font-size="13">画面、モデル、</text><text x="80" y="210" text-anchor="middle" font-size="13">サンプルを配るだけ</text>
+    <g fill="#fff" stroke="#9fb0b8"><rect x="222" y="66" width="170" height="60" rx="8"/><rect x="222" y="150" width="170" height="60" rx="8"/><rect x="222" y="290" width="170" height="60" rx="8"/><rect x="722" y="66" width="264" height="144" rx="8"/><rect x="722" y="290" width="264" height="60" rx="8"/><rect x="462" y="290" width="190" height="60" rx="8"/></g>
+    <rect x="462" y="66" width="190" height="144" rx="8" fill="#dcebec" stroke="#0e5a62"/>
+    <g text-anchor="middle"><text x="307" y="92" font-weight="700">サンプルの映像</text><text x="307" y="113" font-size="13">自作のCG、600コマ</text><text x="307" y="176" font-weight="700">カメラ</text><text x="307" y="197" font-size="13">許可したときだけ</text><text x="307" y="316" font-weight="700">計測値（架空）</text><text x="307" y="337" font-size="13">毎秒20回、時計にずれ</text>
+    <text x="557" y="92" font-weight="700">検出（別スレッド）</text><text x="557" y="122" font-size="13">416×416 に縮める</text><text x="557" y="146" font-size="13">YOLOX を実行する</text><text x="557" y="170" font-size="13">座標を戻す</text><text x="557" y="194" font-size="13">重複した枠を除く</text>
+    <text x="557" y="316" font-weight="700">時刻合わせ</text><text x="557" y="337" font-size="13">ずれを求めて補間する</text>
+    <text x="854" y="92" font-weight="700">重ね表示</text><text x="854" y="122" font-size="13">1つのコマから画像と時刻を</text><text x="854" y="142" font-size="13">一緒に取り出し、枠と同時に描く</text><text x="854" y="176" font-size="13">焼き込んだコマ番号と照らす</text>
+    <text x="854" y="316" font-weight="700">集計、グラフ、一覧、CSV</text><text x="854" y="337" font-size="13">押すと、そのコマへ移る</text></g>
+    <g fill="none" stroke="#4d5f6a" stroke-width="2" marker-end="url(#a)"><path d="M150 180H196"/><path d="M392 96H458"/><path d="M392 180H458"/><path d="M652 138H718"/><path d="M392 320H458"/><path d="M557 210V286"/><path d="M652 320H718"/><path d="M854 290V214"/></g>
+  </svg></figure><p class="sub narrow">図は横に動かせます。</p>
+</section>
+
+<section><h2>工夫した点</h2>
+  <div class="idea"><h3>枠と映像がずれない</h3><p>再生中の映像に後から枠を重ねると、画面の更新の間に映像だけが進み、枠が遅れることがあります。ここでは画像と時刻を1つのコマとして取り出し、同じ時刻の枠と一緒に1枚の画面へ描きます。映像の左下にはコマ番号を白黒の帯で焼き込んであり、描いた画像から読み取った番号と枠の番号を、描くたびに照らしています。</p></div>
+  <div class="idea"><h3>カメラは、検出した画像を表示する</h3><p>カメラでは、検出に使った画像そのものを返して枠と一緒に描きます。表示は検出1回分だけ遅れますが、速く動く物でも枠が置いていかれません。</p></div>
+  <div class="idea"><h3>計測器の時計のずれを自動で求める</h3><p>ずれを −1秒から+1秒まで0.01秒ずつ動かし、認識と計測の差のばらつきが最も小さくなる所を選びます。モデルがいつも近めに測るような偏りは、時計のずれと混ざらないように分けています。サンプルに入れた0.35秒のずれを、2つのモデルと3通りの確信度で、どれも0.03秒以内で当てました。</p></div>
+  <div class="idea"><h3>無いデータを埋めない</h3><p>計測値が0.15秒より長く欠けた所は、補間せずに比較から外します。まだ解析していないコマと、解析して何も見つからなかったコマも分けて数えるので、途中の集計でも見逃しが増えて見えません。</p></div>
+  <div class="idea"><h3>送らないことを仕組みで守る</h3><p>通信できる先を、このサイトだけに限る設定（Content Security Policy）を付けています。映像や検出の結果を受け取る窓口は、サーバーに作っていません。</p></div>
+  <div class="idea"><h3>製品に組み込めるモデルを選ぶ</h3><p>モデルは Apache-2.0、実行の部品は MIT です。ソースの公開を求められることがある AGPL のモデルは使っていません。</p></div>
+</section>
+
+<section><h2>測った速さ</h2>
+  <div class="scroll"><table><thead><tr><th>項目</th><th>YOLOX-Nano</th><th>YOLOX-Tiny</th></tr></thead><tbody>
+    <tr><th>モデルの大きさ</th><td class="n">3.7MB</td><td class="n">20.2MB</td></tr>
+    <tr><th>モデルの準備（手元に置いた状態）</th><td class="n">0.2秒</td><td class="n">0.3秒</td></tr>
+    <tr><th>検出の計算、1コマの中央値</th><td class="n">12ミリ秒</td><td class="n">55ミリ秒</td></tr>
+    <tr><th>600コマの解析</th><td class="n">10秒</td><td class="n">36秒</td></tr>
+  </tbody></table></div>
+  <p class="sub">2026年12月30日に、Apple M5 Pro の Mac と Chrome で測りました。CPU の4スレッドで動かし、GPU は使っていません。端末によって変わるので、評価ツールの「この端末で解析する」で手元の値を確かめられます。</p>
+</section>
+
+<section><h2>動いている部分と、見本の部分</h2>
+  <div class="scroll"><table><thead><tr><th style="width:50%">本当に動いている部分</th><th>見本の部分</th></tr></thead><tbody>
+    <tr><td>ブラウザの中での物体検出（サンプルの映像とカメラ）</td><td>映像は、道路と車を3Dで描いて作ったCGです。</td></tr>
+    <tr><td>再生、コマ送り、シークと、枠の重ね表示</td><td>計測値は、CGの距離にばらつき、欠け、時計のずれを加えた架空の値です。</td></tr>
+    <tr><td>時刻合わせ、誤差の集計、グラフ、コマへの移動</td><td>最初に出る結果は、同じ処理で前もって計算したものです。「この端末で解析する」で置き換わります。</td></tr>
+    <tr><td>CSV の書き出し</td><td>距離は、車の幅を1.8mと決めて枠の幅から求めた簡単な計算です。</td></tr>
+  </tbody></table></div>
+  <p>検出のモデルは公開されている学習済みのもので、このCGに合わせた学習はしていません。数値は、実際の道路での性能を示すものではありません。</p>
+</section>
+
+<section><h2>本番で足すもの</h2>
+  <div class="scroll"><table><thead><tr><th>足すもの</th><th>理由と進め方</th></tr></thead><tbody>
+    <tr><th>自社の映像と計測値の読み込み</th><td>映像の形式、コマの間隔の揺れ、計測値の列と単位を先に決めます。</td></tr>
+    <tr><th>自社のモデルへの差し替え</th><td>ONNX 形式に書き出し、前処理と後処理をモデルごとの設定に分けます。</td></tr>
+    <tr><th>カメラの校正</th><td>焦点距離とレンズの歪みを測り、距離の計算に使います。</td></tr>
+    <tr><th>正解を付ける画面</th><td>実写には正解の枠が無いので、付ける作業と確かめる作業が要ります。</td></tr>
+    <tr><th>長い映像への対応</th><td>コマの取り出しを WebCodecs に替え、GPU での計算を加え、結果を区切って保存します。</td></tr>
+    <tr><th>結果の保存と共有</th><td>送ってよい情報を決めたうえで、ログインと権限を付けます。</td></tr>
+    <tr><th>対応する端末の確認</th><td>使う端末とブラウザの一覧を決め、実機で速さと発熱を測ります。</td></tr>
+  </tbody></table></div>
+</section>
+
+<section><h2>使ったモデルとライブラリ</h2>
+  <div class="scroll"><table><thead><tr><th>名前</th><th>使う所</th><th>ライセンス</th></tr></thead><tbody>
+    <tr><td>YOLOX-Nano、YOLOX-Tiny（Megvii、COCO で学習済み）</td><td>物体検出</td><td style="white-space:nowrap">Apache-2.0</td></tr>
+    <tr><td>ONNX Runtime Web 1.31.1</td><td>ブラウザの中での計算</td><td>MIT</td></tr>
+    <tr><td>three.js 0.188.0</td><td>サンプルの映像の作成だけ（このサイトでは配っていません）</td><td>MIT</td></tr>
+  </tbody></table></div>
+  <p>画面、前処理、後処理、集計、グラフは、フレームワークを使わずに書いています。</p><p><a href="licenses.txt" style="display:inline-flex;align-items:center;min-height:48px">ライセンスの全文を見る</a></p>
+</section>
+</main>
+</body>
+</html>

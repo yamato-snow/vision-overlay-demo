@@ -1,0 +1,123 @@
+:root {
+  --bg: #e9eef0; --surface: #fff; --ink: #15232c; --sub: #4d5f6a; --rule: #cfd9de; --soft: #f3f6f7;
+  --brand: #0e5a62; --brand-ink: #fff; --brand-soft: #dcebec;
+  --rec: #d9480f; --mea: #1f6fd0; --ng: #b3261e; --ok: #1d7a46; --miss: #aab6bd;
+  --num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 18px; line-height: 1.5; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.sub { color: var(--sub); font-size: 14px; }
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+.top { background: var(--ink); color: #fff; }
+.top-in { max-width: 1400px; margin: auto; padding: 0 20px; display: flex; align-items: center; gap: 14px; min-height: 60px; }
+.top h1, .top .title { font-size: 18px; font-weight: 700; line-height: 1.4; }
+.sample { background: #ffd35c; color: #2b2000; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 4px; white-space: nowrap; }
+.top a { margin-left: auto; color: #fff; min-height: 48px; display: inline-flex; align-items: center; white-space: nowrap; }
+.wrap { max-width: 1400px; margin: auto; padding: 16px 20px 48px; }
+.promise { margin-bottom: 14px; }
+
+/* タブ。選んだ見出しと中身を同じ地の色でつなぐ形は https://copypet.jp/1036/ を参考にしました */
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; border-radius: 8px 8px 0 0; background: #d3dde1; color: var(--ink); font: inherit; font-weight: 700; min-height: 48px; padding: 0 22px; cursor: pointer; }
+.tabs button[aria-selected=true] { background: var(--surface); }
+.panel { background: var(--surface); border-radius: 0 8px 8px 8px; padding: 20px; }
+
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+.stage { position: relative; background: #0d1419; border-radius: 6px; overflow: hidden; aspect-ratio: 16 / 9; }
+.stage canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.off { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+.stage .cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #fff; text-align: center; padding: 16px; }
+
+button.b { font: inherit; font-weight: 700; min-height: 48px; min-width: 48px; padding: 0 16px; border-radius: 6px; border: 1px solid #9fb0b8; background: #fff; color: var(--ink); cursor: pointer; white-space: nowrap; }
+button.b:hover { background: var(--soft); }
+button.b.main { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+button.b.main:hover { background: #0a474d; }
+button.b:disabled { opacity: .5; cursor: default; }
+select { font: inherit; min-height: 48px; border: 1px solid #9fb0b8; border-radius: 6px; background: #fff; color: var(--ink); padding: 0 10px; max-width: 100%; }
+input[type=range] { width: 100%; height: 48px; margin: 0; accent-color: var(--brand); display: block; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; white-space: nowrap; }
+.check input { width: 22px; height: 22px; accent-color: var(--brand); margin: 0; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.readout { margin-left: auto; font-size: 14px; }
+.key { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.key.rec { border-color: var(--rec); } .key.mea { border-color: var(--mea); } .key.truth { border-top: 3px dashed #6d7f89; }
+.key.miss { height: 10px; border: 0; background: var(--miss); }
+
+.side { display: grid; gap: 20px; }
+.side h2 { margin-bottom: 8px; }
+/* 行を押して選ぶ表。縦並びのメニューの形は https://copypet.jp/671/ 、表の形は https://copypet.jp/547/ を参考にしました */
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 8px 10px; text-align: right; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+thead th { background: var(--soft); font-weight: 700; }
+th:first-child, td:first-child { text-align: left; }
+tbody th { font-weight: 700; background: var(--soft); }
+.models tr[aria-pressed] { cursor: pointer; height: 52px; }
+.models tr[aria-pressed]:hover td { background: var(--soft); }
+.models tr[aria-pressed=true] td { background: var(--brand-soft); font-weight: 700; }
+.set label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; }
+progress { width: 100%; height: 12px; accent-color: var(--brand); display: block; margin: 8px 0; }
+
+.block { margin-top: 28px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-bottom: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.chart { position: relative; touch-action: pan-y; cursor: crosshair; }
+.chart svg { display: block; width: 100%; }
+.chart text { font: 12px var(--num); fill: var(--sub); }
+.chart .cond { font: 700 13px "Hiragino Sans", "Noto Sans JP", sans-serif; fill: var(--ink); }
+.tip { position: absolute; top: 26px; z-index: 2; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.6; padding: 6px 10px; border-radius: 4px; pointer-events: none; white-space: nowrap; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.scroll { overflow-x: auto; }
+/* 押すと移る一覧。角丸の枠と数の丸の形は https://copypet.jp/347/ を参考にしました */
+.spans { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; max-height: 398px; overflow-y: auto; }
+.spans li + li { border-top: 1px solid var(--rule); }
+.spans button { display: grid; grid-template-columns: 30px 3.2em 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; border: 0; background: #fff; color: var(--ink); font: inherit; font-size: 14px; text-align: left; padding: 4px 14px; cursor: pointer; }
+.spans button:hover, .spans button[aria-current=true] { background: var(--brand-soft); }
+.spans i { font: 700 13px var(--num); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
+.spans b { font-size: 15px; }
+.err { color: var(--ng); font-weight: 700; }
+
+/* ラベル付きの囲み。枠の線に見出しを重ねる形は https://copypet.jp/488/ を参考にしました */
+.point { position: relative; border: 2px solid var(--brand); border-radius: 10px; padding: 24px 20px 14px; margin: 26px 0 0; background: #fff; }
+.point > h2, .point > h3 { position: absolute; top: -15px; left: 16px; background: var(--brand); color: #fff; font-size: 14px; line-height: 28px; padding: 0 14px; border-radius: 14px; }
+.point ul { margin: 0; padding-left: 1.2em; }
+
+.cam { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+.cam .controls { margin-top: 12px; }
+.cam dl { display: grid; grid-template-columns: auto 1fr; margin: 0; border: 1px solid var(--rule); border-bottom: 0; }
+.cam dt, .cam dd { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.cam dt { background: var(--soft); font-weight: 700; }
+
+.doc { max-width: 1080px; }
+.doc section { background: #fff; border-radius: 8px; padding: 26px 28px 28px; margin-top: 18px; }
+.doc section > h2 { font-size: 22px; margin-bottom: 12px; }
+.doc p + p, .doc p + .scroll, .doc .scroll + p, .doc figure + p { margin-top: 12px; }
+.doc td, .doc th { white-space: normal; text-align: left; font-size: 15px; vertical-align: top; }
+.doc td.n { text-align: right; white-space: nowrap; font-family: var(--num); }
+.doc figure { margin: 0; overflow-x: auto; }
+.doc figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.idea { display: grid; grid-template-columns: 230px 1fr; gap: 4px 24px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.idea h3 { font-size: 16px; line-height: 1.6; }
+.foot { margin-top: 24px; font-size: 14px; color: var(--sub); }
+
+@media (max-width: 1080px) { .work, .cam, .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .top-in { padding: 6px 14px; gap: 6px 10px; flex-wrap: wrap; }
+  .top a { margin-left: 0; }
+  .wrap { padding: 12px 8px 32px; } .promise { padding: 0 6px; }
+  .panel { padding: 12px 10px 20px; }
+  .tabs button { flex: 1; padding: 0 8px; }
+  .readout { margin-left: 0; width: 100%; }
+  th, td { padding: 8px 6px; font-size: 13px; }
+  .spans button { gap: 8px; padding: 4px 8px; }
+  .doc section { padding: 20px 14px; } .idea { grid-template-columns: 1fr; }
+  .doc td, .doc th { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) { button.b, .spans button { transition: background .15s; } }
+.narrow { display: none; } @media (max-width: 860px) { .narrow { display: block; } .doc th { min-width: 5em; } }
