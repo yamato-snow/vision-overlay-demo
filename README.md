@@ -1,11 +1,54 @@
 # 映像認識の評価ツール（見本）
 
-物体検出の枠を映像に重ね、計測値との誤差を調べるツールの見本です。技術の見本として、2026-12-30 に作りました。
+物体検出の枠を映像に重ね、別の計測器の値と時刻を合わせて比べ、誤差の大きいコマへすぐに移れるツールです。技術の見本として作りました。
 
-- 公開先：https://vision-overlay-demo.pages.dev （Cloudflare Pages、`noindex`）
-- 映像は自作のCG、計測値は架空です。物体検出は、ブラウザの中で本物のモデル（YOLOX、Apache-2.0）が動きます
-- 映像はサーバーへ送りません。`public/_headers` の CSP で、通信先を自分のサイトだけに限っています
-- 仕様は `docs/shiyou.md`、技術の説明は `public/about.html`、ライセンスの全文は `public/licenses.txt` です
+**デモ：https://vision-overlay-demo.pages.dev** （登録なしで動きます。PC の Chrome で確かめています）
+
+![映像に検出の枠を重ね、モデルごとの集計と誤差のグラフを並べた評価ツールの画面です](docs/images/screen.png)
+
+映像は自作のCG、計測値は架空です。物体検出は、ブラウザの中で本物のモデル（YOLOX）が動きます。モデルはこのCGに合わせて学習していないので、数値は実際の道路での性能を示すものではありません。
+
+## できること
+
+- 映像の再生、1コマ送り、シークに合わせて、認識の枠と正解の枠を重ねます
+- 600コマの検出を、ブラウザの中でやり直せます。自分のカメラの映像でも試せます
+- 2つのモデルの誤差、見逃し、誤検出を、全体と条件（晴れ、逆光、霧、夜）ごとに比べます
+- 誤差の一覧かグラフを押すと、そのコマへ移ります。コマごとの値は CSV で書き出せます
+
+## 工夫した点と、そうした理由
+
+### 映像と枠のコマを一致させます
+
+再生中の映像の上に後から枠を重ねると、映像だけが先に進み、枠が遅れることがあります。画像と時刻を1つのコマとして取り出し、同じコマの枠と一緒に1枚の canvas へ描いています（[overlay.js](public/js/overlay.js)）。
+
+一致は目で見るだけでなく、機械でも確かめます。映像の左下にコマ番号を白黒の帯で焼き込み、描いた画像から読み取った番号を枠の番号と照らしています（[frames.js](public/js/frames.js)）。
+
+### 計測器の時計のずれを自動で求めます
+
+ずれを −1秒から+1秒まで0.01秒ずつ動かし、認識と計測の差の「ばらつき」が最も小さくなる所を選びます。差の平均を使わないのは、いつも近めに測るようなモデルの癖を、時計のずれと取り違えないためです（[metrics.js](public/js/metrics.js) の `findOffset`）。
+
+### 無いデータを埋めません
+
+計測値が0.15秒より長く欠けた所は、補間せずに比較から外します。「まだ解析していないコマ」と「解析して何も見つからなかったコマ」も分けて数えるので、途中の集計で見逃しが多く見えることがありません。
+
+### 映像を外へ送らないことを、設定で守ります
+
+通信先を自分のサイトだけに限る CSP を付けています（[_headers](public/_headers)）。解析とカメラの間に外への通信が0件であることは、画面のテストで確かめています。
+
+### 検出を画面と別のスレッドで動かします
+
+ONNX Runtime Web を Web Worker で動かし、解析の間も画面を操作できるようにしています（[worker.js](public/js/worker.js)）。カメラでは、検出に使った画像そのものを返して枠と一緒に描くので、速く動く物でも枠がずれません。
+
+作る範囲、計算の決まり、受け入れの条件は [docs/shiyou.md](docs/shiyou.md) に、測った速さと本番で足すものは[技術の見どころ](https://vision-overlay-demo.pages.dev/about)にあります。
+
+## 構成
+
+| 場所 | 中身 |
+|---|---|
+| `public/` | 配信するページの全部です。フレームワークとビルドの工程は使っていません |
+| `public/js/` | 検出、重ね表示、時刻合わせ、集計、グラフです |
+| `tools/` | 手元のサーバー、サンプルの映像の生成、検出の結果の前もっての計算です |
+| `test/` | 計算のテスト（19件）と、本物の Chrome で動かす画面のテスト（22項目）です |
 
 ## 手元で開く・確かめる
 
@@ -13,21 +56,30 @@
 npm install
 npm run serve      # http://127.0.0.1:8871
 npm test           # 計算の確かめ
-npm run test:e2e   # 画面の確かめ（Chrome と ffmpeg が要ります。後ろに URL を付けると公開先を確かめます）
+npm run test:e2e   # 画面の確かめ（Chrome と ffmpeg が要ります）
 ```
 
-## サンプルを作り直す
+公開先を確かめるときは `node test/e2e.mjs https://vision-overlay-demo.pages.dev` を使います。本物のカメラ、スマートフォンの実機、Safari、Firefox では、まだ確かめていません。
 
-映像の動きと条件は `tools/scene/motion.mjs`、見た目は `tools/scene/scene.mjs` にあります。映像を作り直したら、前もって計算した結果も作り直し、`public/about.html` の数字を直します。
+サンプルの映像の動きと条件は `tools/scene/motion.mjs`、見た目は `tools/scene/scene.mjs` にあります。作り直したら、前もって計算した結果も作り直し、`public/about.html` の数字を直します。
 
 ```bash
 npm run render && node tools/precompute.mjs
 ```
 
-## 配備
+配備は `wrangler pages deploy --branch main` で行います。
 
-```bash
-wrangler pages deploy --branch main --commit-dirty=true
-```
+## AI の利用
 
-プロジェクトは `wrangler pages project create vision-overlay-demo --production-branch main --force` で作りました。
+実装には Claude Code を使っています。コミットの共同作成者の表記は、その記録です。
+
+## ライセンス
+
+自作のコード、映像、文書は閲覧用に公開しています。利用、改変、再配布の許諾は付けていません。
+
+同梱している次の物は、それぞれのライセンスに従います。全文は [public/licenses.txt](public/licenses.txt) にあります。
+
+| 名前 | 使う所 | ライセンス |
+|---|---|---|
+| YOLOX-Nano / YOLOX-Tiny（Megvii） | 物体検出のモデル | Apache-2.0 |
+| ONNX Runtime Web | ブラウザの中での推論 | MIT |
