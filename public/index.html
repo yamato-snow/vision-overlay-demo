@@ -25,7 +25,8 @@
     <div class="work">
       <div>
         <div class="stage"><canvas id="view" width="1280" height="720" role="img" aria-label="サンプルの映像と検出の枠"></canvas>
-          <video id="video" class="off" src="sample/drive.mp4" muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
+          <video id="video" class="off" muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video>
+          <div class="cover" id="loading">映像を読み込んでいます。</div>
           <video id="scan" class="off" muted playsinline preload="none" tabindex="-1" aria-hidden="true"></video></div>
         <input type="range" id="seek" min="0" max="599" value="0" aria-label="コマの位置">
         <div class="controls">

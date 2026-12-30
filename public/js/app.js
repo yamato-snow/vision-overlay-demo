@@ -72,7 +72,7 @@ async function run() {
   $('run').disabled = true; $('stop').hidden = false; $('run-err').textContent = ''; $('bar').hidden = false; $('bar').value = 0;
   try {
     $('origin').textContent = 'モデルを読み込んでいます。'; await detector.load(key); if (ctrl.signal.aborted) return;
-    if (!scan.src) scan.src = 'sample/drive.mp4'; if (scan.readyState < 2) await new Promise((ok, no) => { scan.addEventListener('loadeddata', ok, { once: true }); scan.addEventListener('error', () => no(new Error('映像を読み込めませんでした。')), { once: true }); scan.load(); });
+    if (!scan.src) scan.src = video.src; if (scan.readyState < 2) await new Promise((ok, no) => { scan.addEventListener('loadeddata', ok, { once: true }); scan.addEventListener('error', () => no(new Error('映像を読み込めませんでした。')), { once: true }); scan.load(); });
     const frames = Array(S.scene.frames).fill(null); S.results[key] = { frames, stat: null, here: true }; let last = 0;
     const stat = await analyze({ video: scan, detector, fps: S.scene.fps, count: S.scene.frames, signal: ctrl.signal, onframe: (i, boxes, ms) => {
       frames[i] = boxes; $('bar').value = i + 1; if (performance.now() - last > 500) { last = performance.now(); refresh(); $('origin').textContent = `${i + 1} / ${S.scene.frames}コマ　1コマ ${(ms.pre + ms.infer + ms.post).toFixed(0)}ミリ秒`; }
@@ -110,9 +110,12 @@ tabs.forEach((t, i) => { $(`tab-${t}`).onclick = () => tab(t); $(`tab-${t}`).onk
 // ---- 始まり ----
 try {
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; };
+  const movie = get('sample/drive.mp4').then((r) => r.blob()); movie.catch(() => {});
   const [scene, sensor, nano, tiny] = await Promise.all([get('sample/scene.json').then((r) => r.json()), get('sample/sensor.csv').then((r) => r.text()), get('sample/result-nano.json').then((r) => r.json()), get('sample/result-tiny.json').then((r) => r.json())]);
   Object.assign(S, { scene, rows: parseSensor(sensor), results: { nano, tiny } });
-  if (video.readyState < 2) await new Promise((ok, no) => { video.addEventListener('loadeddata', ok, { once: true }); video.addEventListener('error', () => no(new Error('映像')), { once: true }); });
+  // 配信元が途中からの読み出し（Range）に応じないと、シークが先頭に戻ります。先に全部を読み込んでから開きます
+  const loaded = new Promise((ok, no) => { video.addEventListener('loadeddata', ok, { once: true }); video.addEventListener('error', () => no(new Error('映像')), { once: true }); });
+  video.src = URL.createObjectURL(await movie); video.load(); await loaded; $('loading').hidden = true;
   S.offset = findOffset(S.rows, leadPoints(tiny.frames, scene, S.minScore)).offset; $('offset').value = S.offset;
   $('auto-v').textContent = '自動で合わせた値です。'; await go(45); refresh(); document.body.dataset.ready = '1';
-} catch (e) { $('run-err').textContent = `サンプルを読み込めませんでした（${e.message}）。画面を読み込み直してください。`; }
+} catch (e) { $('loading').hidden = true; $('run-err').textContent = `サンプルを読み込めませんでした（${e.message}）。画面を読み込み直してください。`; }

@@ -9,8 +9,8 @@ export function serve(dir, port = 0) {
     let f = path.join(base, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(base)) { r.writeHead(403).end(); return; }
     if (existsSync(f) && statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!existsSync(f) && existsSync(f + '.html')) f += '.html';
     if (!existsSync(f)) { r.writeHead(404, extra).end('not found'); return; }
-    const size = statSync(f).size, h = { ...extra, 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'no-store' }, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? '');
-    if (m) { const a = +m[1], b = m[2] ? +m[2] : size - 1; r.writeHead(206, { ...h, 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': b - a + 1 }); createReadStream(f, { start: a, end: b }).pipe(r); } else { r.writeHead(200, { ...h, 'content-length': size }); createReadStream(f).pipe(r); }
+    const size = statSync(f).size, h = { ...extra, 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+    r.writeHead(200, { ...h, 'content-length': size }); createReadStream(f).pipe(r); // Cloudflare Pages と同じく、Range には応じません
   });
   return new Promise((ok) => s.listen(port, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${s.address().port}`, close: () => s.close() })));
 }
